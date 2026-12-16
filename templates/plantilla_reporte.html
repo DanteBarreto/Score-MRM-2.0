@@ -506,7 +506,7 @@ const medObs = (venc, pend) => ms => ({ v: sum(ms, venc), p: ratio(sum(ms, venc)
 // lp: cómo se puntúa el indicador, explicado para el usuario en la sección Gobierno
 const CFG = {
   drivers: [
-    { key: 'seguimiento', nombre: 'Seguimiento', icono: 'ti-activity', peso: 1, ind: [
+    { key: 'seguimiento', nombre: 'Seguimiento', icono: 'ti-activity', ind: [
       { key: 'sin_seguimiento', nombre: '# Modelos sin seguimiento', tipo: 'conteo',
         lp: 'Porcentaje de modelos que no figuran sin seguimiento.',
         med: ms => {
@@ -534,7 +534,7 @@ const CFG = {
         } },
       { key: 'profundidad_seguimiento', nombre: 'Nivel de profundidad del seguimiento (%)', tipo: 'nota',
         lp: 'Promedio de las notas de base de datos, gobierno, precisión y discriminación, granularidad y análisis univariado.', med: notaProm('_PROFUNDIDAD') } ] },
-    { key: 'validacion', nombre: 'Validación', icono: 'ti-checks', peso: 1, ind: [
+    { key: 'validacion', nombre: 'Validación', icono: 'ti-checks', ind: [
       { key: 'sin_val_inicial', nombre: '# Modelos sin validación de primera vez', tipo: 'conteo',
         lp: 'Porcentaje de modelos que tienen validación de primera vez.',
         med: ms => { const v = cuenta(ms, es('VALIDACION_COMPLETA', 'Sin validación')); return { v, p: ratio(v, ms.length), d: ms.length }; } },
@@ -543,27 +543,27 @@ const CFG = {
         med: ms => { const v = cuenta(ms, es('VALIDACION_PERIODICA', 'Descoberturado')); return { v, p: ratio(v, ms.length), d: ms.length }; } },
       { key: 'nota_dinamica_validacion', nombre: 'Nota dinámica de validación (%)', tipo: 'nota',
         lp: 'Promedio de la nota dinámica de validación.', med: notaProm('NOTA_DINAMICA_VALIDACION') } ] },
-    { key: 'observaciones', nombre: 'Observaciones', icono: 'ti-clipboard-list', peso: 1, ind: [
+    { key: 'observaciones', nombre: 'Observaciones', icono: 'ti-clipboard-list', ind: [
       { key: 'obs_venc_validacion', nombre: '# Observaciones vencidas de validación (críticas, relevantes y moderadas)', tipo: 'conteo',
         lp: 'De las observaciones pendientes críticas, relevantes y moderadas, porcentaje que aún no está vencido. No aplica si no hay pendientes.',
         med: medObs('OBS_CRIT_RELE_MODE_VENCIDAS_VI', 'OBS_CRIT_RELE_MODE_PENDIENTES_VI') },
       { key: 'obs_venc_reg_aud', nombre: '# Observaciones vencidas del regulador local (SBS)', tipo: 'conteo',
         lp: 'De las observaciones pendientes del regulador y auditoría, porcentaje que aún no está vencido. No aplica si no hay pendientes.',
         med: medObs('OBS_SBS_AI_VENCIDAS', 'OBS_SBS_AI_PENDIENTES') } ] },
-    { key: 'implementacion', nombre: 'Implementación', icono: 'ti-server-2', peso: 1, ind: [
+    { key: 'implementacion', nombre: 'Implementación', icono: 'ti-server-2', ind: [
       { key: 'impl_np_despliegue', nombre: '# Modelos implementados en ambientes no productivos en el despliegue', tipo: 'conteo',
         lp: 'Promedio del nivel productivo del despliegue: productivo vale 100, mixto 50 y no productivo 0.', med: medAmbiente('AMBIENTE_DESPLIEGUE', 'RATIO_IMPLEMENTACION') },
       { key: 'impl_np_data', nombre: '# Modelos implementados en ambientes no productivos en la data', tipo: 'conteo',
         lp: 'Promedio del nivel productivo de la data: productivo vale 100, no productivo 0 y mixto según la parte que esté en producción.', med: medAmbiente('AMBIENTE_DATA', 'RATIO_DATA') },
       { key: 'nota_calidad_datos', nombre: 'Nota de cumplimiento de la calidad de datos (%)', tipo: 'nota',
         lp: 'Promedio de la nota de calidad de datos.', med: notaProm('NOTA_CALIDAD_DATOS') } ] },
-    { key: 'gobierno', nombre: 'Gobierno', icono: 'ti-scale', peso: 1, ind: [
+    { key: 'gobierno', nombre: 'Gobierno', icono: 'ti-scale', ind: [
       { key: 'incidencias_inventario', nombre: '# Incidentes en el inventario de modelos', tipo: 'conteo',
         lp: 'Compara los incidentes con el total de modelos: sin incidentes puntúa 100 y baja a medida que aumentan.',
         med: ms => { const v = sum(ms, 'NUM_INCIDENTES'); return { v, p: ratio(v, ms.length), d: ms.length }; } },
       { key: 'nota_documentacion', nombre: 'Nota de documentación (desarrollo, validación, estándares, políticas, waivers y uso de la calculadora de valorización) (%)', tipo: 'nota',
         lp: 'Promedio de la nota de documentación.', med: notaProm('NOTA_GOBIERNO') } ] },
-    { key: 'desarrollo', nombre: 'Desarrollo', icono: 'ti-code', peso: 1, ind: [
+    { key: 'desarrollo', nombre: 'Desarrollo', icono: 'ti-code', ind: [
       { key: 'nota_lineamientos_desarrollo', nombre: 'Nota de 10 lineamientos de desarrollo (Transformación de Riesgos) (%)', tipo: 'nota',
         lp: 'Promedio de la nota de cumplimiento de los 10 lineamientos.', med: notaProm('NOTA_10_LINEAMIENTOS') } ] }
   ]
@@ -603,12 +603,12 @@ const CORTOS = {
 };
 
 /* ===================== CÁLCULO ===================== */
+// Score: promedio simple de todos los indicadores que aplican, sin agrupar por driver
+const scoreGlobal = ind => avgN(IND.map(i => ind[i.key].p));
 function medidas(ms) {
   const ind = {}, drv = {};
   CFG.drivers.forEach(d => { drv[d.key] = avgN(d.ind.map(i => (ind[i.key] = i.med(ms)).p)); });
-  const ds = CFG.drivers.filter(d => drv[d.key] != null);
-  const peso = ds.reduce((a, d) => a + d.peso, 0);
-  return { ind, drv, global: peso ? ds.reduce((a, d) => a + d.peso * drv[d.key], 0) / peso : null };
+  return { ind, drv, global: scoreGlobal(ind) };
 }
 function preparar(filas) {
   return filas.map(f => {
@@ -652,7 +652,7 @@ const leyendaUmbral = () => `<div class="leyenda-umbral">
    Reglas de dependencia:
    - Modelos en alerta → "exceden el tiempo máximo" y "sin mitigante": su base es el número de modelos en alerta y no pueden
      superarlo. Si bajan las alertas, primero se resuelven las alertas sin exceso y con mitigante; si no alcanza, los hijos se
-     recortan al nuevo máximo. Con 0 alertas, ambos pasan a "No aplica" y salen del promedio del driver, como en el cálculo real.
+     recortan al nuevo máximo. Con 0 alertas, ambos pasan a "No aplica" y salen del promedio del driver y del score, como en el cálculo real.
    - Implementación: cada modelo que deja de ser no productivo o mixto pasa a 100% productivo. Primero los no productivos y
      luego los mixtos más avanzados, cada uno con lo que le falta según su ratio real. Si el valor sube, los productivos pasan a
      no productivos.
@@ -711,8 +711,7 @@ function simular(R) {
   });
   const drv = {};
   CFG.drivers.forEach(d => { drv[d.key] = avgN(d.ind.map(i => ind[i.key].p)); });
-  const ds = CFG.drivers.filter(d => drv[d.key] != null), peso = ds.reduce((a, d) => a + d.peso, 0);
-  return { ind, drv, global: Object.keys(SIM).length ? (peso ? ds.reduce((a, d) => a + d.peso * drv[d.key], 0) / peso : null) : R.global };
+  return { ind, drv, global: Object.keys(SIM).length ? scoreGlobal(ind) : R.global };
 }
 // Máximo que admite cada campo según el estado simulado
 function simMax(i, r, E, campo) {
@@ -731,7 +730,7 @@ function efectosSim(R, E) {
     const r = R.ind[k], e = E.ind[k];
     if (r.p == null || A === A0) return;
     const nombre = SIM_NOMBRE[k];
-    if (A === 0) out.push(`<b>${nombre}</b> pasa a No aplica porque no quedan modelos en alerta, y sale del promedio de Seguimiento.`);
+    if (A === 0) out.push(`<b>${nombre}</b> pasa a No aplica porque no quedan modelos en alerta, y sale del promedio de Seguimiento y del score.`);
     else out.push(`<b>${nombre}</b>: ahora se mide sobre ${fmt0(A)} modelos en alerta (antes ${fmt0(A0)})${e.v !== val0(k, R) ? ` y baja de ${fmt0(val0(k, R))} a ${fmt0(e.v)} modelos, porque no puede superar las alertas` : ''} · ${pts(r.p)} → ${pts(e.p)}.`);
   });
   SIM_OBS.forEach(k => {
@@ -1023,7 +1022,7 @@ function conectarSimulador(el) {
 }
 function vistaResumen(ms) {
   const el = document.getElementById('v-resumen');
-  el.innerHTML = pizarra(ms) + evolutivo() + (ms.length ? tablero(ms, 'Tablero de indicadores MRM', `Portafolio · ${ms.length} modelos · medidas recalculadas sobre los modelos filtrados`) : vacio);
+  el.innerHTML = pizarra(ms) + evolutivo() + (ms.length ? tablero(ms, 'Tablero de indicadores MRM', `Portafolio · ${ms.length} modelos · el score es el promedio simple de los indicadores que aplican`) : vacio);
   el.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => { irA(b.dataset.ir); window.scrollTo(0, 0); });
   if (ms.length) conectarSimulador(el);
 }

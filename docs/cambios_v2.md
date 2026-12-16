@@ -1,6 +1,6 @@
 # Cambios de la versión 2
 
-La versión 2 incorpora el input principal histórico y siete archivos de detalle, agrega controles de calidad de datos, crea la sección Inventario, amplía Gobierno y suma el simulador y los umbrales por Tier. El cálculo del score no cambia: sigue usando solo el input principal.
+La versión 2 incorpora el input principal histórico y siete archivos de detalle, agrega controles de calidad de datos, crea la sección Inventario, amplía Gobierno y suma el simulador y los umbrales por Tier. El score sigue usando solo el input principal, pero pasa a ser el promedio simple de los indicadores que aplican; antes era el promedio de los drivers.
 
 ## Datos de entrada
 
@@ -34,6 +34,7 @@ La versión 2 incorpora el input principal histórico y siete archivos de detall
 | Reporte | Simulador en el tablero de indicadores: se cambia el valor de un indicador y se recalculan puntuación, score y semáforo. Se retiran el botón de impresión y el gráfico de nota dinámica |
 | Filtros | Selección múltiple en todos, salvo Fecha. Se retira el filtro Modelo. Se agregan Entidad (columna nueva `ENTIDAD_MODELO` del input principal, opcional) y Tipo de riesgo |
 | Validación | Evolutivo de la cobertura de validación (% de modelos validados o coberturados) junto al evolutivo de modelos sin validación |
+| Score | Promedio simple de todos los indicadores que aplican, sin agrupar por driver. Cambia el score de todos los meses, filtros y modelos; las puntuaciones de indicadores y drivers no cambian |
 | Simulador | Recalcula en cascada los indicadores que dependen del que se cambia y explica los efectos |
 | Semáforo | Umbrales según los Tier elegidos: Tier I 85/90, II 80/85, III 75/80, IV 60/75; solo Tier I y II 81/86; otras combinaciones según el Tier más crítico; sin filtro 70/80 |
 | Todas las tablas | Muestran el código completo del modelo (`MOD-BCP-XXXX`) |

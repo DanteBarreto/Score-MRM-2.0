@@ -6,7 +6,7 @@ Este documento describe la lógica programada en el reporte. Las medidas origina
 
 1. **Indicador:** cada uno tiene un valor y una puntuación de 0 a 100.
 2. **Driver:** promedio de sus indicadores que aplican.
-3. **Score:** promedio de los drivers que aplican, con igual peso.
+3. **Score:** promedio simple de todos los indicadores que aplican, sin agrupar por driver. Cada indicador pesa lo mismo, así que el score no es el promedio de las puntuaciones de los drivers.
 
 Las medidas se recalculan sobre los modelos filtrados. El score de un modelo es la misma medida evaluada solo para ese modelo. Por eso el score del portafolio no es igual al promedio de los scores de los modelos.
 
@@ -94,7 +94,7 @@ El tablero de la sección Reporte permite cambiar el valor de los indicadores y 
 
 | Indicador que cambia el usuario | Qué se recalcula | Regla |
 |---|---|---|
-| # Modelos con alerta de salud | Exceden el tiempo máximo de atención y sin mitigante temporal | Su base pasa a ser el nuevo número de alertas. Si bajan las alertas, primero se resuelven las que no exceden el tiempo y tienen mitigante; si no alcanza, los hijos se recortan al nuevo máximo. Con 0 alertas, ambos pasan a No aplica y salen del promedio de Seguimiento |
+| # Modelos con alerta de salud | Exceden el tiempo máximo de atención y sin mitigante temporal | Su base pasa a ser el nuevo número de alertas. Si bajan las alertas, primero se resuelven las que no exceden el tiempo y tienen mitigante; si no alcanza, los hijos se recortan al nuevo máximo. Con 0 alertas, ambos pasan a No aplica y salen del promedio de Seguimiento y del score |
 | Exceden el tiempo máximo / sin mitigante | Su puntuación | No pueden superar el número de alertas |
 | Observaciones vencidas (validación y SBS) | Total de pendientes | Bajar las vencidas equivale a cerrarlas: baja también el total. Para simular que se atendieron a tiempo, se suben las **pendientes a tiempo**, que se editan en la misma fila. Con 0 pendientes, el indicador pasa a No aplica |
 | Modelos no productivos (despliegue y data) | Su puntuación | Cada modelo que baja pasa a 100% productivo: primero los no productivos y luego los mixtos más avanzados, con lo que le falta a cada uno según su ratio real. Si el valor sube, los productivos pasan a no productivos |
@@ -109,7 +109,7 @@ Los valores se ajustan solos a los límites: no negativos, enteros en los conteo
 - **Incidentes:** se suma `NUM_INCIDENTES`, porque contar filas daría el total de modelos.
 - **Promedios:** ignoran los vacíos y son "No aplica" solo si todos están vacíos.
 - **Textos:** se normalizan los espacios dobles, como "Sin  validación".
-- **Driver y score:** no están definidos en la documentación, así que se usa promedio simple.
+- **Driver y score:** no figuran en las medidas originales. El CoE MRM definió el score como el promedio simple de los indicadores, sin agrupar por driver. La puntuación de cada driver es el promedio de sus indicadores y es informativa.
 
 ## Puntos por definir
 
@@ -122,10 +122,10 @@ Las cifras corresponden a la base de desarrollo de agosto de 2026 (versión 1).
 | Denominador de TTM | Incluye 6 modelos que no tienen TTM | Dividir solo entre 21 modelos con TTM bajaría el indicador de 55,6 a 42,9 |
 | Denominador de seguimiento y alerta | Incluye "No aplica" y "Sin información" | Definir si se usan solo modelos evaluables |
 | `NOTA_CALIDAD_DATOS` en 0 | 24 de 43 notas son 0 | Confirmar si es nota real. Si es dato faltante, el indicador sube de 24,3 a 54,9 |
-| Score oficial | Portafolio: 71,6. Promedio de modelos: 82,2 | Definir cuál se reporta |
+| Score oficial | Se muestra el del portafolio, que es menor que el promedio de los scores de los modelos | Definir cuál se reporta |
 | Faltas graves | 4 de 18 modelos sin seguimiento están en verde | Evaluar un tope de score |
 | "Sin información" | Se excluye igual que "No aplica" | Evaluar penalizarlo |
 | Umbrales | 70 y 80 sin filtro de Tier; dinámicos según los Tier elegidos | El reporte anterior usaba 69 y 79 |
-| Peso de los drivers | Igual para todos, aunque Calidad cubre 43 modelos y Lineamientos 52 | Evaluar ponderar por cobertura |
+| Peso de los indicadores | Igual para todos, aunque Calidad cubre 43 modelos y Lineamientos 52 | Evaluar ponderar por cobertura |
 | Cobertura proyectada | Se interpreta `Proy_` como cobertura esperada | Confirmar su significado |
 | Nombres de plataforma | "SAS GUIDE" y "SAS Enterprise Guide" se muestran por separado | Definir si se agrupan |

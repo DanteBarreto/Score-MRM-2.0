@@ -236,6 +236,9 @@ class Generacion(unittest.TestCase):
         # Sin cambios, y recalculando todo con los valores reales, el score simulado es el real
         self.assertTrue(res["sin_cambios"])
         self.assertAlmostEqual(res["forzado"], res["real"], places=9)
+        # Score = promedio simple de los indicadores que aplican, sin agrupar por driver
+        self.assertAlmostEqual(res["real"], sum(res["puntos"]) / len(res["puntos"]), places=9)
+        self.assertNotAlmostEqual(res["real"], sum(res["drivers"]) / len(res["drivers"]), places=2)
         c = res["casos"]
         # Alertas 4 -> 3: los hijos se miden sobre 3 alertas (2/3 exceden, 3/3 sin mitigante)
         self.assertEqual(c["alertas_3"]["alerta_excede_tiempo"], [2, 3, 33.33])
@@ -277,7 +280,8 @@ for (const [nombre, sim] of Object.entries(__CASOS__)) {
   ['alerta_salud', 'alerta_excede_tiempo', 'alerta_sin_mitigantes', 'obs_venc_validacion'].forEach(k => { c[k] = [e.ind[k].v, e.ind[k].d, r2(e.ind[k].p)]; });
   casos[nombre] = c;
 }
-console.log(JSON.stringify({ sin_cambios: sinCambios, forzado, real: R.global, casos }));
+console.log(JSON.stringify({ sin_cambios: sinCambios, forzado, real: R.global, casos,
+  puntos: IND.map(i => R.ind[i.key].p).filter(p => p != null), drivers: Object.values(R.drv).filter(p => p != null) }));
 """
 
 
