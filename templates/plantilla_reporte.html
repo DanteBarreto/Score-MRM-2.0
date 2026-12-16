@@ -1118,11 +1118,11 @@ const cuerpo = h => `<div class="card-body">${h}</div>`;
 const selector = (id, etiqueta, ops, actual) => `<select id="${id}" class="form-select form-select-sm toolbar" style="width:auto" aria-label="${etiqueta}">${ops.map(([v, t]) => `<option value="${esc(v)}" ${v === actual ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
 const fechaCorta = f => (f ? `${f.slice(8, 10)}/${f.slice(5, 7)}/${f.slice(0, 4)}` : '–');
 const dias = (de, a) => Math.round((new Date(a) - new Date(de)) / 864e5);
-// Los archivos de detalle solo corresponden a la última fecha del input principal
+// Los archivos de detalle son una foto, sin historial: se cruzan por modelo, no por fecha, y corresponden a la última fecha
+// del input principal. En un mes anterior se muestran igual, con un aviso de a qué mes corresponden.
 const esUltima = () => FIL.fecha === ULTIMA;
-const notaDetalle = que => `<div class="col-12"><div class="card"><div class="card-body text-secondary"><i class="ti ti-calendar-off me-1"></i>${que} solo está disponible para ${mesTxt(ULTIMA)}. Selecciona esa fecha en el filtro.</div></div></div>`;
+const avisoDetalle = (que = 'El detalle de esta sección', cls = 'mb-3') => (esUltima() ? '' : `<div class="card ${cls}"><div class="card-body py-2 small"><i class="ti ti-info-circle me-1" style="color:var(--naranja-txt)"></i><b>${que} es el vigente a ${mesTxt(ULTIMA)}.</b> Los Excel de detalle no guardan historial: se muestra para los modelos de ${mesTxt(FIL.fecha)} que siguen en ${mesTxt(ULTIMA)}, y puede no coincidir con los indicadores de ${mesTxt(FIL.fecha)}.</div></div>`);
 const porModelo = (filas, k = 'id_modelo') => (filas ? Object.fromEntries(filas.map(f => [String(f[k]), f])) : null);
-const soloUltimaFecha = el => { el.innerHTML = `<div class="card"><div class="card-body empty">Esta sección solo tiene información de ${mesTxt(ULTIMA)}. Selecciona esa fecha en el filtro.</div></div>`; };
 const verMas = (id, total, lim) => (total > lim ? `<div class="card-footer text-center"><button id="${id}" class="btn btn-sm">Ver más (${lim} de ${total})</button></div>` : '');
 
 const barras = (items, max) => `<div class="barras">${items.map(i => `<div class="barra" data-tip="${esc(i.tip || `${i.t}\n${i.txt ?? i.v}`)}"><span class="et">${esc(i.t)}</span>
@@ -1229,10 +1229,9 @@ function vistaSeguimiento(ms) {
     <button id="seg-csv" class="btn btn-sm btn-outline-secondary toolbar"><i class="ti ti-file-export me-1"></i>Exportar</button></div>`;
   const lista = alertas.filter({ todas: () => true, excede, sinmit: sinMitigante, prio: m => prioridad(m) === 0 }[segFiltro]).sort(ordenAlertas);
   const sinAlertas = '<div class="empty">No hay modelos en alerta.</div>';
-  const det = esUltima() && !!TTM;
-  const atencion = det ? bloque('col-12', 'Tiempo de atención por modelo', 'ti-hourglass', cuerpo(alertas.length ? graficoTTM(alertas) : sinAlertas), 'TTM real frente al TTM de gobierno · ordenado de mayor a menor exceso')
-    : TTM ? notaDetalle('El tiempo de atención por modelo (archivo TTM)') : '';
-  el.innerHTML = `<div class="row row-cards mb-3">
+  const det = !!TTM;
+  const atencion = det ? bloque('col-12', 'Tiempo de atención por modelo', 'ti-hourglass', cuerpo(alertas.length ? graficoTTM(alertas) : sinAlertas), 'TTM real frente al TTM de gobierno · ordenado de mayor a menor exceso') : '';
+  el.innerHTML = `${TTM ? avisoDetalle('El tiempo de atención (TTM) y el plan de acción') : ''}<div class="row row-cards mb-3">
     ${tile('Score Seguimiento', sd == null ? '–' : fmt(sd), pill(sd), 'ti-gauge', 'blue')}
     ${tile('Cobertura', pctTxt(conSeg, conSeg + sinSeg.length), `${conSeg} de ${conSeg + sinSeg.length} evaluables`, 'ti-eye-check', 'green')}
     ${tile('Modelos en alerta', alertas.length, `${pctTxt(alertas.length, ms.length)} del inventario`, 'ti-alert-triangle', 'orange')}
@@ -1314,7 +1313,6 @@ function vistaValidacion(ms) {
     'Modelos validados o coberturados entre el total de modelos, por fecha')}
     ${bloque('col-lg-6', 'Evolutivo de modelos sin validación', 'ti-chart-line',
     cuerpo(evolutivoConteos([['Sin validación inicial', es('VALIDACION_COMPLETA', 'Sin validación')], ['Sin validación periódica', es('VALIDACION_PERIODICA', 'Descoberturado')]], 'Evolutivo de modelos sin validación', true)), notaFechas())}</div>`;
-  if (FIL.fecha !== ULTIMA) { soloUltimaFecha(el); el.insertAdjacentHTML('afterbegin', evo); return; }
   const fs = ms.flatMap(m => (COB[m.ID_MODELO] ? [{ ...COB[m.ID_MODELO], m }] : []));
   const N = fs.length;
   if (!N) { el.innerHTML = evo + '<div class="card"><div class="card-body empty">Los modelos seleccionados no están en el tablón de coberturas.</div></div>'; return; }
@@ -1329,7 +1327,7 @@ function vistaValidacion(ms) {
   const lista = fs.filter({ desc: c => !cubreGlobal(c), prox: descEn90, met: c => !cubreMet(c), imp: c => !cubreImp(c), todos: () => true }[valFiltro])
     .sort((a, b) => String(a.m.TIER_MODELO).localeCompare(String(b.m.TIER_MODELO)) || String(a.Met_Fecha_fin).localeCompare(String(b.Met_Fecha_fin)));
   const selFil = `<div class="d-flex flex-wrap gap-2">${selector('val-fil', 'Filtrar modelos', COB_FILTROS, valFiltro)}<button id="val-csv" class="btn btn-sm btn-outline-secondary toolbar"><i class="ti ti-file-export me-1"></i>Exportar</button></div>`;
-  el.innerHTML = `<div class="row row-cards mb-3">
+  el.innerHTML = `${avisoDetalle()}<div class="row row-cards mb-3">
     ${tile('Cobertura global', pctTxt(glob, N), `${glob} de ${N} modelos`, 'ti-shield-check', 'blue')}
     ${tile('Metodológica', pctTxt(met, N), `${met} modelos cubiertos`, 'ti-math-function', 'azure')}
     ${tile('Implementación', pctTxt(imp, N), `${imp} modelos cubiertos`, 'ti-code', 'cyan')}
@@ -1442,7 +1440,6 @@ function vistaObs(ms) {
   const evo = `<div class="row row-cards mb-3">${bloque('col-12', 'Evolutivo de observaciones vencidas', 'ti-chart-line',
     cuerpo(evolutivoConteos([['Crít/Relev/Mod vencidas', 'OBS_CRIT_RELE_MODE_VENCIDAS_VI'], ['Entorno tecnológico vencidas', 'OBS_AMB_TEC_VENCIDOS'], ['SBS y auditoría vencidas', 'OBS_SBS_AI_VENCIDAS']], 'Evolutivo de observaciones vencidas')),
     'Observaciones por fecha')}</div>`;
-  if (!esUltima()) { soloUltimaFecha(el); el.insertAdjacentHTML('afterbegin', evo); return; }
   const mapa = Object.fromEntries(ms.map(m => [m.ID_MODELO, m]));
   const base = OBS.filter(o => mapa[o.id_modelo]);
   const os = base.filter(o => (!obsFil.plazo || obsPlazo(o) === obsFil.plazo) && (!obsFil.criticidad || o.criticidad === obsFil.criticidad) && (!obsFil.ambito || o.ambito === obsFil.ambito))
@@ -1470,7 +1467,7 @@ function vistaObs(ms) {
       ${bloque('col-12', 'Detalle de observaciones', 'ti-clipboard-text', tablaObs(os, mapa), `${os.length} observaciones · clic en una fila para ver la observación y la recomendación`, filtros)}
     </div>`;
   }
-  el.innerHTML = validacion + bloqueSBS(mapa);
+  el.innerHTML = avisoDetalle() + validacion + bloqueSBS(mapa);
   const al = (sel, f) => { const x = el.querySelector(sel); if (x) f(x); };
   al('#o-dim', x => { x.onchange = e => { obsDim = e.target.value; vistaObs(filtrados()); }; });
   [['#o-plazo', 'plazo'], ['#o-crit', 'criticidad'], ['#o-amb', 'ambito']].forEach(([s, k]) => al(s, x => { x.onchange = e => { obsFil[k] = e.target.value; obsLim = 50; vistaObs(filtrados()); }; }));
@@ -1539,8 +1536,7 @@ const CRIT = DATOS.cal_criterios;
 let calLim = 50;
 function bloqueCalidad(ms) {
   if (!CAL) return '';
-  const titulo = '<h3 class="titulo-bloque">Calidad de datos</h3>';
-  if (!esUltima()) return `${titulo}<div class="row row-cards">${notaDetalle('El detalle del indicador de calidad de datos')}</div>`;
+  const titulo = '<h3 class="titulo-bloque">Calidad de datos</h3>' + avisoDetalle('El detalle de calidad de datos');
   const ev = ms.filter(m => CAL[m.ID_MODELO]).map(m => ({ m, c: CAL[m.ID_MODELO] })).sort((a, b) => a.c.indicador - b.c.indicador);
   if (!ev.length) return `${titulo}<div class="card"><div class="card-body empty">Ninguno de los modelos seleccionados tiene evaluación de calidad de datos.</div></div>`;
   // Cumplimiento de un criterio: puntos obtenidos sobre el peso máximo del criterio
@@ -1663,7 +1659,6 @@ function vistaInventario(ms) {
   const el = document.getElementById('v-inventario');
   if (!ms.length) { el.innerHTML = vacio; return; }
   if (!INV) { el.innerHTML = '<div class="card"><div class="card-body empty">No se cargó el archivo Inventario de modelos.</div></div>'; return; }
-  if (!esUltima()) { soloUltimaFecha(el); return; }
   const SCORE = Object.fromEntries(MODELOS.map(m => [m.ID_MODELO, m]));   // todos los modelos del mes, sin filtros
   const nombre = id => (SCORE[id] ? SCORE[id].NOMBRE_MODELO : (DATOS.inv_nombres[id] || {}).n || id);
   const colorDe = id => (SCORE[id] ? tono(SCORE[id].global) : 'var(--n-dot)');
@@ -1706,7 +1701,7 @@ function vistaInventario(ms) {
   const selModelo = invSel ? `<select id="inv-sel" class="form-select form-select-sm toolbar" style="width:auto;max-width:100%" aria-label="Modelo">${opciones.map(m => `<option value="${esc(m.ID_MODELO)}" ${m.ID_MODELO === invSel ? 'selected' : ''}>${esc(cod(m.ID_MODELO))} · ${esc(m.NOMBRE_MODELO)}</option>`).join('')}</select>` : '';
 
   const exportar = `<div class="d-flex flex-wrap gap-2">${selector('inv-mapa', 'Mostrar', INV_MAPA, invMapa)}<button id="inv-csv" class="btn btn-sm btn-outline-secondary toolbar"><i class="ti ti-file-export me-1"></i>Exportar</button></div>`;
-  el.innerHTML = `<div class="row row-cards mb-3">
+  el.innerHTML = `${avisoDetalle()}<div class="row row-cards mb-3">
     ${tile('Modelos con modelo input', con.length, `de ${ms.length} · ${pctTxt(con.length, ms.length)}`, 'ti-affiliate', 'blue')}
     ${tile('Modelos input distintos', distintos.length, 'usados por los modelos seleccionados', 'ti-stack-2', 'azure')}
     ${tile('Modelos input dentro del score', distintos.length - fuera.length, 'tienen score propio', 'ti-gauge', 'green')}
@@ -1731,7 +1726,7 @@ function vistaInventario(ms) {
 const GOB = DATOS.gobierno;
 function notaGobierno(ms) {
   if (!GOB) return '';
-  if (!esUltima()) return notaDetalle('El detalle de la nota de gobierno');
+  const aviso = esUltima() ? '' : `<div class="col-12">${avisoDetalle('La nota de gobierno por PO usuario', '')}</div>`;
   const grupos = {}; let sin = 0;
   ms.forEach(m => { const i = DATOS.gob_de[m.ID_MODELO]; if (i == null) sin++; else (grupos[i] ||= []).push(m); });
   const filas = Object.entries(grupos).map(([i, de]) => ({ g: GOB[i], n: de.length })).sort((a, b) => a.g.nota - b.g.nota);
@@ -1741,7 +1736,7 @@ function notaGobierno(ms) {
     ${DATOS.gob_componentes.map(c => `<th class="text-center">${esc(c)}</th>`).join('')}</tr></thead><tbody>
     ${filas.map(({ g, n }) => `<tr><td class="fw-bold">${esc(g.po)}</td><td>${esc(g.dev)}</td><td>${esc(g.user)}</td><td class="text-center">${n}</td>${celda(g.nota)}${g.comp.map(celda).join('')}</tr>`).join('')}
     </tbody></table></div>`;
-  return bloque('col-12', 'Nota de gobierno por PO usuario', 'ti-scale', tabla,
+  return aviso + bloque('col-12', 'Nota de gobierno por PO usuario', 'ti-scale', tabla,
     `La nota es el promedio de los componentes con dato · "-" indica que el componente no aplica${sin ? ` · ${sin} modelos seleccionados no tienen nota` : ''}`);
 }
 /* Contenido de gobierno: viene de contenido/gobierno_modelos.yaml */

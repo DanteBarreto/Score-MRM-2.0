@@ -69,10 +69,10 @@ Los indicadores se calculan en el navegador, como las medidas de un modelo semá
 | Validación | Input principal y Tablón de coberturas | Solo el evolutivo |
 | Observaciones | Input principal, Reporte de observaciones y Observaciones SBS & AI | Solo el evolutivo |
 | Implementación | Input principal y Calidad de Datos | Todo, salvo el bloque de calidad de datos |
-| Inventario | Input principal e Inventario de modelos | Solo se muestra en el último mes |
-| Gobierno | `contenido/gobierno_modelos.yaml` y Nota de Gobierno | La tabla de notas solo se muestra en el último mes. La definición de indicadores usa la puntuación de la fecha elegida |
+| Inventario | Input principal e Inventario de modelos | Usa siempre el inventario del último mes |
+| Gobierno | `contenido/gobierno_modelos.yaml` y Nota de Gobierno | La tabla de notas es siempre la del último mes. La definición de indicadores usa la puntuación de la fecha elegida |
 
-En fechas anteriores, los bloques que vienen de archivos de detalle muestran un aviso, porque esos archivos corresponden solo al último mes.
+En fechas anteriores, los bloques que vienen de archivos de detalle muestran la información del último mes con un aviso, porque esos archivos no guardan historial. La `FECHA` del input principal se lleva al último día de su mes.
 
 ## Dónde hacer cada cambio
 

@@ -195,6 +195,23 @@ class Generacion(unittest.TestCase):
         for filtro in ("{ k: 'ENTIDAD_MODELO', t: 'Entidad' }", "{ k: 'TIPO_RIESGO', t: 'Tipo de riesgo' }"):
             self.assertIn(filtro, html)
 
+    def test_un_mes_con_varias_fechas(self):
+        # 1, 30 y 31 de octubre, como fecha y como texto, son un solo mes
+        base = {"ESTADO_ALERTA": "Sin alerta", "ESTADO_SEGUIMIENTO": "Con Seguimiento", "NOMBRE_MODELO": "Modelo", "TIER_MODELO": "I"}
+        excel(self.inputs / "hist.xlsx", ARCHIVOS["input_principal"].nombres, [
+            {**base, "FECHA": datetime(2026, 9, 30), "ID_MODELO": 1}, {**base, "FECHA": datetime(2026, 10, 1), "ID_MODELO": 1},
+            {**base, "FECHA": datetime(2026, 10, 30), "ID_MODELO": 2}, {**base, "FECHA": "31/10/2026", "ID_MODELO": 3}])
+        d = self.datos()
+        self.assertEqual(d["fechas"], ["2026-09-30", "2026-10-31"])
+        self.assertEqual(sorted(m["ID_MODELO"] for m in d["modelos"] if m["FECHA"] == d["corte"]), [1, 2, 3])
+        self.assertIn("2026-10 tiene varias fechas", (self.tmp / "control_calidad.txt").read_text(encoding="utf-8"))
+
+    def test_fecha_no_valida(self):
+        excel(self.inputs / "hist.xlsx", ARCHIVOS["input_principal"].nombres, [{"FECHA": "Oct-26", "ID_MODELO": 1}])
+        r = self.generar()
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("FECHA no válida", r.stderr)
+
     def test_input_principal_sin_columna_entidad(self):
         # Un input anterior, sin ENTIDAD_MODELO, sigue funcionando y la revisión de calidad lo avisa
         cols = [c for c in ARCHIVOS["input_principal"].nombres if c != "ENTIDAD_MODELO"]

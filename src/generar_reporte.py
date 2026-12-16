@@ -12,6 +12,7 @@ import json
 import re
 import sys
 import webbrowser
+from calendar import monthrange
 from collections import Counter
 from datetime import date, datetime
 from pathlib import Path
@@ -65,6 +66,18 @@ def limpiar(v):
 
 def fecha_iso(texto):
     return datetime.strptime(texto, "%d/%m/%Y").strftime("%Y-%m-%d") if texto else None
+
+
+def fin_de_mes(v):
+    """FECHA del input principal llevada al último día de su mes (AAAA-MM-DD), para que un mes sea una sola fecha.
+    Acepta fechas de Excel y textos AAAA-MM-DD o dd/mm/aaaa; devuelve None si no es una fecha."""
+    for formato in ("%Y-%m-%d", "%d/%m/%Y"):
+        try:
+            f = datetime.strptime(str(v)[:10], formato)
+            return f"{f:%Y-%m}-{monthrange(f.year, f.month)[1]:02d}"
+        except ValueError:
+            continue
+    return None
 
 
 def num_id(v):
@@ -282,10 +295,21 @@ def main():
     sin_id = sum(f["ID_MODELO"] is None for f in filas)
     if sin_id:
         sys.exit(f"{sin_id} filas del input principal no tienen un ID_MODELO con número")
-    fechas = sorted({f["FECHA"] for f in filas})
+    dias = {}
+    for n, f in enumerate(filas, 2):
+        mes = fin_de_mes(f["FECHA"])
+        if not mes:
+            sys.exit(f"FECHA no válida en el input principal (registro {n}): {f['FECHA']!r}. Usa una fecha de Excel, como 31/10/2026.")
+        dias.setdefault(mes, set()).add(f["FECHA"])
+        f["FECHA"] = mes
+    for mes, d in sorted(dias.items()):
+        if len(d) > 1:
+            lector.hallazgos.append(calidad.Hallazgo(ARCHIVOS["input_principal"].titulo, calidad.ALERTA,
+                                                     f"{mes[:7]} tiene varias fechas: se unieron en un solo mes", len(d), ", ".join(sorted(d))))
+    fechas = sorted(dias)
     repetidos = [k for k, v in Counter((m["FECHA"], m["ID_MODELO"]) for m in filas).items() if v > 1]
     if repetidos:
-        sys.exit(f"Modelos repetidos en una misma FECHA: {repetidos[:10]}")
+        sys.exit(f"Modelos repetidos en una misma FECHA (mes): {repetidos[:10]}")
 
     # Los archivos de detalle solo corresponden a la última fecha del input
     corte = fechas[-1]

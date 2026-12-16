@@ -109,7 +109,7 @@ Con el reporte abierto en el navegador:
 - **Filtros**, en la barra lateral: Fecha es de selección única. Entidad, Tipo de riesgo, Tier, PO / Usuario responsable, Model user, Model developer, Proceso, Banca y Producto permiten elegir varios valores. Entidad sale de la columna `ENTIDAD_MODELO` del input principal; si no la trae, los modelos aparecen como «Sin información». Los umbrales del semáforo cambian según los Tier elegidos.
 - **Simulador**, en el tablero de indicadores de la sección Reporte: sube o baja el valor de un indicador para ver cómo cambian su puntuación, el score y el semáforo. Los indicadores que dependen de él se recalculan en cascada y el recuadro **Efectos de tu simulación** explica qué cambió. **Valores iniciales** deshace la simulación. Simular no modifica ningún archivo. Las reglas están en [Indicadores](indicadores.md#simulador).
 - **Exportar CSV**: descarga los indicadores de los modelos filtrados.
-- Los bloques que vienen de los Excel de detalle solo se muestran con el **último mes** seleccionado.
+- Los Excel de detalle no guardan historial: corresponden al **último mes**. Si eliges uno anterior, se muestran con un aviso que indica a qué mes corresponden.
 
 ## 7. Ejecutar las pruebas
 
@@ -177,7 +177,8 @@ En macOS o Linux, usa `python3` para crear el entorno y `.venv/bin/python` en lo
 | `No se encontró contenido/gobierno_modelos.yaml` | Falta el archivo en tu copia del repositorio | Haz **Git: Pull** |
 | `gobierno_modelos.yaml no es un YAML válido` | El archivo se editó y quedó mal formado | Revisa la línea indicada: sangría con espacios, y textos con comas o dos puntos entre comillas |
 | No aparecen los bloques de TTM, SBS & AI, Calidad de Datos, Inventario o Nota de Gobierno | Tu `config.yaml` es de la versión 1 y no lista esos archivos | Copia las secciones `archivos` y `homologacion` de `config.ejemplo.yaml` |
-| Un bloque muestra "solo está disponible para…" | Elegiste un mes anterior al último | Selecciona el último mes en el filtro Fecha |
+| Aparece el aviso "es el vigente a…" | Elegiste un mes anterior al último y los Excel de detalle no guardan historial | Para ver cifras del mismo mes, selecciona el último en el filtro Fecha |
+| `FECHA no válida en el input principal` | Una fila tiene una FECHA que no es fecha, como `Oct-26` escrito como texto | Escribe una fecha de Excel, como 31/10/2026 |
 | `PermissionError` al guardar | El Excel está abierto | Ciérralo y vuelve a ejecutar |
 | El reporte se ve sin estilos o deformado | Se generó con una versión anterior al 11/11/2026, que cargaba los estilos de internet | Haz **Git: Pull**, vuelve a generar el reporte y comparte el archivo nuevo |
 | Al abrirlo desde SharePoint se descarga o se ve el código | SharePoint no muestra páginas HTML en el navegador | Descárgalo y ábrelo con doble clic |

@@ -39,7 +39,7 @@ La versión 2 incorpora el input principal histórico y siete archivos de detall
 | Semáforo | Umbrales según los Tier elegidos: Tier I 85/90, II 80/85, III 75/80, IV 60/75; solo Tier I y II 81/86; otras combinaciones según el Tier más crítico; sin filtro 70/80 |
 | Todas las tablas | Muestran el código completo del modelo (`MOD-BCP-XXXX`) |
 
-**Regla del último mes:** todo lo que viene de los archivos de detalle se muestra solo con el último mes del input principal seleccionado. En meses anteriores aparece un aviso y se mantienen los evolutivos.
+**Regla del último mes:** los archivos de detalle no guardan historial y corresponden al último mes del input principal. En meses anteriores se muestran para los modelos de ese mes que siguen en el último, con un aviso. Todas las fechas de un mismo mes en el input principal se unen en una sola.
 
 ## Reglas de negocio
 

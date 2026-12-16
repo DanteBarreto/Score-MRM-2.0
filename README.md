@@ -36,7 +36,7 @@ El [manual de ejecución](docs/guia_vscode.md) detalla los archivos de entrada c
 | **Inventario** | Modelos input de cada modelo, mapa por proceso y altas y bajas del último mes |
 | **Gobierno** | Flujos del gobierno de modelos, aprobaciones, comités, aplicabilidad por perímetro, definición de indicadores, mapa normativo, flujo de información y nota de gobierno por PO usuario |
 
-Los bloques que vienen de archivos de detalle solo se muestran con el último mes seleccionado. Los filtros permiten selección múltiple, salvo Fecha, y los umbrales del semáforo dependen de los Tier elegidos.
+Los archivos de detalle no guardan historial: corresponden al último mes y, si eliges uno anterior, se muestran con un aviso. Los filtros permiten selección múltiple, salvo Fecha, y los umbrales del semáforo dependen de los Tier elegidos.
 
 ## Cómo funciona
 
