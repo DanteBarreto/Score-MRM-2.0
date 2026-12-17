@@ -90,7 +90,7 @@ def validar_esquema(arch, cabecera, filas):
         tipo = "texto" if campo.categorias else campo.tipo
         malos = [v for v in con_dato if not cumple_tipo(tipo, v)]
         if malos:
-            regla = "fechas con otro formato o anteriores a 1990 (relleno)" if tipo == "fecha" else f"valores que no cumplen el tipo «{tipo}»"
+            regla = "fechas sin formato de fecha (se convierten) o anteriores a 1990 (relleno)" if tipo == "fecha" else f"valores que no cumplen el tipo «{tipo}»"
             h.append(Hallazgo(arch.titulo, ALERTA, f"{campo.nombre}: {regla}", len(malos), ejemplos(malos)))
         if campo.categorias:
             fuera = [v for v in con_dato if isinstance(v, str) and v.strip() not in campo.categorias]

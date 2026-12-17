@@ -14,7 +14,7 @@ import sys
 import webbrowser
 from calendar import monthrange
 from collections import Counter
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import yaml
@@ -64,20 +64,28 @@ def limpiar(v):
     return v
 
 
-def fecha_iso(texto):
-    return datetime.strptime(texto, "%d/%m/%Y").strftime("%Y-%m-%d") if texto else None
+def fecha_iso(v):
+    """Fecha como AAAA-MM-DD. Acepta fechas de Excel, textos dd/mm/aaaa o AAAA-MM-DD, y el número con que Excel guarda una
+    fecha cuando la celda no tiene formato de fecha (46418 es 31/01/2027). Devuelve None si no es una fecha."""
+    if isinstance(v, (datetime, date)):
+        return v.strftime("%Y-%m-%d")
+    if isinstance(v, str) and re.fullmatch(r"\d{5}(\.\d+)?", v.strip()):
+        v = float(v)
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        return (datetime(1899, 12, 30) + timedelta(days=int(v))).strftime("%Y-%m-%d") if 1 <= v < 100000 else None
+    for formato in ("%Y-%m-%d", "%d/%m/%Y"):
+        try:
+            return datetime.strptime(str(v or "").strip().split(" ")[0], formato).strftime("%Y-%m-%d")
+        except ValueError:
+            continue
+    return None
 
 
 def fin_de_mes(v):
     """FECHA del input principal llevada al último día de su mes (AAAA-MM-DD), para que un mes sea una sola fecha.
-    Acepta fechas de Excel y textos AAAA-MM-DD o dd/mm/aaaa; devuelve None si no es una fecha."""
-    for formato in ("%Y-%m-%d", "%d/%m/%Y"):
-        try:
-            f = datetime.strptime(str(v)[:10], formato)
-            return f"{f:%Y-%m}-{monthrange(f.year, f.month)[1]:02d}"
-        except ValueError:
-            continue
-    return None
+    Devuelve None si no es una fecha."""
+    f = fecha_iso(v)
+    return f"{f[:7]}-{monthrange(int(f[:4]), int(f[5:7]))[1]:02d}" if f else None
 
 
 def num_id(v):
@@ -132,6 +140,17 @@ class Lector:
         self.hallazgos += calidad.validar_esquema(arch, cab, crudas)
         cambios = self.homologacion.get(clave) or {}
         filas = [{c: limpiar(v) for c, v in f.items()} for f in crudas]
+        for campo in arch.campos:
+            if campo.nombre not in cab or campo.nombre == "FECHA":  # FECHA se valida aparte, en main
+                continue
+            if campo.tipo in ("fecha", "fecha texto"):
+                for f in filas:
+                    f[campo.nombre] = fecha_iso(f[campo.nombre])
+            elif campo.categorias:  # "Con seguimiento" es "Con Seguimiento"
+                oficial = {c.casefold(): c for c in campo.categorias}
+                for f in filas:
+                    if isinstance(f[campo.nombre], str):
+                        f[campo.nombre] = oficial.get(f[campo.nombre].casefold(), f[campo.nombre])
         for columna, mapa in cambios.items():
             for f in filas:
                 f[columna] = mapa.get(f.get(columna), f.get(columna))
@@ -143,7 +162,7 @@ def leer_observaciones(filas, ids):
     """Une por ID_Model con el inventario; quita filas repetidas de una misma observación y modelo."""
     unicas = {(f["ID_Obs"], num_id(f["ID_Model"])): f for f in filas}
     vinculadas = [f for (_, modelo), f in unicas.items() if modelo in ids]
-    meta = {"corte": max(f["FECHA_PROCESO"] for f in filas), "total": len(filas), "duplicadas": len(filas) - len(unicas),
+    meta = {"corte": max((f["FECHA_PROCESO"] for f in filas if f["FECHA_PROCESO"]), default=None), "total": len(filas), "duplicadas": len(filas) - len(unicas),
             "vinculadas": len(vinculadas)}
     return [{d: (num_id(f[c]) if d == "id_modelo" else f[c]) for c, d in COLS_OBSERVACION.items()} for f in vinculadas], meta
 
@@ -155,7 +174,7 @@ def leer_coberturas(filas, ids):
         f["Modelo_ID"] = num_id(f["Modelo_ID"])
         f["Fecha_descobertura_Met"] = fecha_iso(f["Fecha_descobertura_Met"])
         f["Fecha_descobertura_Imp"] = fecha_iso(f["Fecha_descobertura_Imp"])
-    return vinculadas, {"corte": max(f["Fecha"] for f in filas), "total": len(filas), "vinculadas": len(vinculadas)}
+    return vinculadas, {"corte": max((f["Fecha"] for f in filas if f["Fecha"]), default=None), "total": len(filas), "vinculadas": len(vinculadas)}
 
 
 def leer_ttm(filas, ids):

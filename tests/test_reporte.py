@@ -206,6 +206,19 @@ class Generacion(unittest.TestCase):
         self.assertEqual(sorted(m["ID_MODELO"] for m in d["modelos"] if m["FECHA"] == d["corte"]), [1, 2, 3])
         self.assertIn("2026-10 tiene varias fechas", (self.tmp / "control_calidad.txt").read_text(encoding="utf-8"))
 
+    def test_fechas_guardadas_como_numero(self):
+        # Celdas sin formato de fecha: Excel guarda 31/01/2027 como 46418
+        excel(self.inputs / "obs.xlsx", ARCHIVOS["observaciones"].nombres, [
+            {"FECHA_PROCESO": 46327, "ID_Obs": 10, "ID_Model": 1, "Fecha ampliada": 46418, "Fecha estimada": "31/12/2026"}])
+        o = self.datos()["observaciones"][0]
+        self.assertEqual((o["fecha_ampliada"], o["fecha_estimada"]), ("2027-01-31", "2026-12-31"))
+
+    def test_catalogo_sin_distinguir_mayusculas(self):
+        base = {"ESTADO_ALERTA": "sin alerta", "ESTADO_SEGUIMIENTO": "Con seguimiento", "NOMBRE_MODELO": "Modelo", "TIER_MODELO": "I"}
+        excel(self.inputs / "hist.xlsx", ARCHIVOS["input_principal"].nombres, [{**base, "FECHA": datetime(2026, 9, 30), "ID_MODELO": 1}])
+        m = self.datos()["modelos"][0]
+        self.assertEqual((m["ESTADO_SEGUIMIENTO"], m["ESTADO_ALERTA"]), ("Con Seguimiento", "Sin alerta"))
+
     def test_fecha_no_valida(self):
         excel(self.inputs / "hist.xlsx", ARCHIVOS["input_principal"].nombres, [{"FECHA": "Oct-26", "ID_MODELO": 1}])
         r = self.generar()

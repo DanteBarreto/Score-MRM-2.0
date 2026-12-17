@@ -179,6 +179,7 @@ En macOS o Linux, usa `python3` para crear el entorno y `.venv/bin/python` en lo
 | No aparecen los bloques de TTM, SBS & AI, Calidad de Datos, Inventario o Nota de Gobierno | Tu `config.yaml` es de la versión 1 y no lista esos archivos | Copia las secciones `archivos` y `homologacion` de `config.ejemplo.yaml` |
 | Aparece el aviso "es el vigente a…" | Elegiste un mes anterior al último y los Excel de detalle no guardan historial | Para ver cifras del mismo mes, selecciona el último en el filtro Fecha |
 | `FECHA no válida en el input principal` | Una fila tiene una FECHA que no es fecha, como `Oct-26` escrito como texto | Escribe una fecha de Excel, como 31/10/2026 |
+| Una sección dice "No se pudo mostrar esta sección" | Un dato de los Excel tiene un formato inesperado | Revisa las alertas de `output/control_calidad.txt` y corrige el dato. Las demás secciones siguen funcionando |
 | `PermissionError` al guardar | El Excel está abierto | Ciérralo y vuelve a ejecutar |
 | El reporte se ve sin estilos o deformado | Se generó con una versión anterior al 11/11/2026, que cargaba los estilos de internet | Haz **Git: Pull**, vuelve a generar el reporte y comparte el archivo nuevo |
 | Al abrirlo desde SharePoint se descarga o se ve el código | SharePoint no muestra páginas HTML en el navegador | Descárgalo y ábrelo con doble clic |

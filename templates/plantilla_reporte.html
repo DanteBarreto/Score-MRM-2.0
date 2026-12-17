@@ -859,7 +859,14 @@ function aplicar() {
   marcarFiltros();
   const ms = filtrados();
   document.getElementById('fcount').textContent = `Mostrando ${ms.length} de ${MODELOS.length} modelos`;
-  vistaResumen(ms); vistaMacro(ms); vistaSeguimiento(ms); vistaValidacion(ms); vistaObs(ms); vistaImplementacion(ms); vistaInventario(ms); vistaGobierno(ms);
+  // Cada sección se dibuja por separado: si una falla, muestra el error y las demás siguen funcionando
+  Object.entries({ resumen: vistaResumen, macro: vistaMacro, seguimiento: vistaSeguimiento, validacion: vistaValidacion, obs: vistaObs,
+    implementacion: vistaImplementacion, inventario: vistaInventario, gobierno: vistaGobierno }).forEach(([v, dibujar]) => {
+    try { dibujar(ms); } catch (e) {
+      console.error(v, e);
+      document.getElementById('v-' + v).innerHTML = `<div class="card"><div class="card-body"><b>No se pudo mostrar esta sección.</b><div class="text-secondary mt-1">Un dato de los Excel tiene un formato inesperado. Revisa las alertas de control_calidad.txt. Detalle técnico: ${esc(e.message)}</div></div></div>`;
+    }
+  });
 }
 const vacio = '<div class="card"><div class="card-body empty">Ningún modelo cumple los filtros seleccionados.</div></div>';
 
@@ -1116,7 +1123,7 @@ const tile = (t, v, sub, ic, color) => `<div class="col-sm-6 col-lg-4 col-xl"><d
 const bloque = (cls, t, ic, cuerpo, sub = '', extra = '') => `<div class="${cls}"><div class="card h-100"><div class="card-header"><div><h3 class="card-title d-flex align-items-center gap-2"><i class="ti ${ic} text-primary"></i>${t}</h3>${sub ? `<div class="text-secondary small mt-1">${sub}</div>` : ''}</div>${extra ? `<div class="card-actions">${extra}</div>` : ''}</div>${cuerpo}</div></div>`;
 const cuerpo = h => `<div class="card-body">${h}</div>`;
 const selector = (id, etiqueta, ops, actual) => `<select id="${id}" class="form-select form-select-sm toolbar" style="width:auto" aria-label="${etiqueta}">${ops.map(([v, t]) => `<option value="${esc(v)}" ${v === actual ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
-const fechaCorta = f => (f ? `${f.slice(8, 10)}/${f.slice(5, 7)}/${f.slice(0, 4)}` : '–');
+const fechaCorta = f => (typeof f === 'string' && f ? `${f.slice(8, 10)}/${f.slice(5, 7)}/${f.slice(0, 4)}` : '–');
 const dias = (de, a) => Math.round((new Date(a) - new Date(de)) / 864e5);
 // Los archivos de detalle son una foto, sin historial: se cruzan por modelo, no por fecha, y corresponden a la última fecha
 // del input principal. En un mes anterior se muestran igual, con un aviso de a qué mes corresponden.
